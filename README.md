@@ -14,34 +14,7 @@ A polished, realistic browser carrom board. Play **Nova AI** (Easy / Medium / Ha
 - **Local 2-player** (optionally flip the board each turn).
 - **Play a friend**: PeerJS peer-to-peer. The host runs the authoritative physics; the guest sends its shot input, the host broadcasts the input to both sides, then sends the final positions and rule state so both boards end up identical. The board rotates so each player shoots from the bottom. Chat with emoji reactions.
 - Sounds (strike, clack, cushion, pocket, foul, queen, win) are synthesized with WebAudio. Win modal with rematch, responsive layout, touch friendly.
-- Rankings: local Elo by default, optional global leaderboard with Supabase.
-
-## Global rankings (optional)
-
-Rankings are stored on the device by default. To enable a shared top-50 board, create the table below in the Supabase SQL editor (it is a **new** table, `carrom_players`, separate from the `players` table used by Nova Chess), then build with:
-
-```bash
-VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co VITE_SUPABASE_ANON_KEY=<your-publishable-key> npm run build
-```
-
-Use the **publishable** (or legacy anon JWT) key only; never put the secret / service_role key in a client build and never commit keys. If the table does not exist yet (HTTP 404) the game quietly falls back to local rankings.
-
-```sql
-create table if not exists public.carrom_players (
-  name text primary key,
-  rating int not null default 1200,
-  games int not null default 0,
-  wins int not null default 0,
-  losses int not null default 0,
-  draws int not null default 0,
-  updated_at timestamptz default now()
-);
-alter table public.carrom_players enable row level security;
-grant select, insert, update on public.carrom_players to anon;
-create policy "read all" on public.carrom_players for select to anon using (true);
-create policy "add player" on public.carrom_players for insert to anon with check (char_length(name) between 1 and 24);
-create policy "update player" on public.carrom_players for update to anon using (true) with check (char_length(name) between 1 and 24);
-```
+- Rankings: Elo-style profiles and a leaderboard stored on this device.
 
 ## Run locally
 
@@ -62,4 +35,4 @@ URL=http://localhost:4173/ node tests/e2e.mjs   # headless Playwright end-to-end
 - `src/ai.js`: candidate generation + simulation-based choice
 - `src/draw.js`: procedural wood board and pieces
 - `src/main.js`: UI, input, game flow, PeerJS friend mode, chat
-- `src/rank.js`: local Elo + Supabase adapter
+- `src/rank.js`: local Elo rankings

@@ -131,10 +131,12 @@ const FIND = `window.__find = (pred, targetIds, xsN = 11) => {
     await p.click('#rem'); await p.waitForSelector('#cv'); const s = await p.evaluate(() => __carrom.snap());
     ok('rematch starts a fresh board', s.c.filter((x) => x[2]).length === 19 && s.first === 1, `alive=${s.c.filter((x) => x[2]).length} first=${s.first}`);
   }
-  // rankings fallback
+  // local rankings
   await p.click('#rk'); await p.waitForSelector('#lbtbl'); const note = await p.textContent('#rknote'); const rows = await p.locator('#lbtbl tr').count();
-  log('rankings note:', note.trim(), '| rows', rows); await p.screenshot({ path: SHOTS + '09-rankings.png' });
-  ok('rankings modal works (global or graceful local fallback)', rows >= 2 && note.length > 5);
+  const hasGlobalTab = await p.locator('.rktabs, [data-tab="global"]').count();
+  log('rankings note:', note.trim(), '| rows', rows, '| global tabs', hasGlobalTab);
+  await p.screenshot({ path: SHOTS + '09-rankings.png' });
+  ok('local rankings modal (no global tab)', rows >= 2 && /this device/i.test(note) && hasGlobalTab === 0);
   await ctx.close();
 }
 

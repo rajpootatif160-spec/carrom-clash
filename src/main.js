@@ -49,39 +49,25 @@ function showRules(first) {
 }
 
 /* ---------- rankings ---------- */
-async function showRankings() {
-  let tab = rank.remote ? 'global' : 'local', globalRows = null, globalErr = '';
-  const loadGlobal = async () => {
-    try { globalRows = await rank.remote.top(50); globalErr = ''; } catch (e) { globalRows = null; globalErr = rank.globalMissing() ? 'missing' : 'offline'; }
-  };
+function showRankings() {
   const render = () => {
-    const p = rank.getProfile(), showGlobal = tab === 'global' && globalRows;
-    const rows = showGlobal ? globalRows : rank.leaderboard();
+    const p = rank.getProfile(), rows = rank.leaderboard();
     const empty = rows.length ? '' : '<tr><td colspan="4" class="net">No players yet.</td></tr>';
-    const note = !rank.remote ? 'Ratings are stored on this device.' : globalErr === 'missing' ? 'The global board is not set up yet, so ratings are saved on this device only.'
-      : globalErr === 'offline' ? 'Could not reach the global board. Showing this device.' : 'Global board: top 50 by rating. Rated games: vs AI and friend games.';
     const m = modal(`<div class="big">🏆</div><h2>Rankings</h2>
     <div class="persona" style="text-align:left"><div class="avatar">😎</div><div style="flex:1"><div class="nm" id="pname">${esc(p.name)}</div><div class="net">Rating <b id="prating">${p.rating}</b> · peak ${p.peak} · ${p.wins}W ${p.losses}L (${p.games} games)</div></div></div>
     <div class="link" style="margin:0 0 8px"><input id="nm" maxlength="24" placeholder="Player name (1–24 chars)" value="${esc(p.name)}"><button class="btn sm" id="sw">Use name</button></div>
     <div class="net" id="nameerr" style="min-height:18px;margin:0 0 8px;color:var(--bad)"></div>
-    <div class="tabs rktabs"><button class="tab ${showGlobal ? 'on' : ''}" data-tab="global" ${rank.remote && globalErr !== 'missing' ? '' : 'disabled'}>🌍 Global</button><button class="tab ${showGlobal ? '' : 'on'}" data-tab="local">💻 This device</button></div>
+    <h3 class="mh">This device</h3>
     <table class="lb" id="lbtbl"><tr><th>#</th><th>Player</th><th>Rating</th><th>W-L</th></tr>${rows.map((r, i) => `<tr class="${r.name === p.name ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.rating}</td><td>${r.wins}-${r.losses}</td></tr>`).join('')}${empty}</table>
-    <p class="net" style="margin:10px 0" id="rknote">${note}</p><button class="btn" id="done">Close</button>`);
-    m.querySelectorAll('.rktabs .tab').forEach((b) => b.onclick = () => { if (b.disabled) return; tab = b.dataset.tab; render(); });
-    $('#sw', m).onclick = async () => {
+    <p class="net" style="margin:10px 0" id="rknote">Ratings are stored on this device.</p><button class="btn" id="done">Close</button>`);
+    $('#sw', m).onclick = () => {
       const wanted = rank.cleanName($('#nm', m).value), err = $('#nameerr', m);
       if (!wanted) { err.textContent = 'Enter a name between 1 and 24 characters.'; return; }
-      if (rank.remote) {
-        const res = await rank.remote.takeName(wanted);
-        if (!res.ok && res.reason === 'taken') { err.textContent = `"${res.existing.name}" is already on the global board. Pick a unique name.`; return; }
-      } else rank.switchProfile(wanted);
-      if (tab === 'global' && rank.remote && !rank.globalMissing()) await loadGlobal();
+      rank.switchProfile(wanted);
       render();
     };
     m.onclick = (e) => { if (e.target.id === 'done' || e.target === m) closeModal(); };
   };
-  if (rank.remote) await loadGlobal();
-  if (globalErr) tab = 'local';
   render();
 }
 
